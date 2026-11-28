@@ -17,6 +17,12 @@ export const errorHandler = (
   let message = err.message || 'Internal Server Error';
   let errors = err.errors;
 
+  // Mongoose connection / server selection error
+  if (err.name === 'MongooseServerSelectionError') {
+    statusCode = 503;
+    message = 'Database service is currently unreachable. If running on Render or Cloud hosting, please verify MONGODB_URI in your dashboard environment variables.';
+  }
+
   // MongoDB duplicate key error (code 11000)
   if (err.code === 11000) {
     statusCode = 409;

@@ -24,12 +24,28 @@ router.use('/discounts', discountRoutes);
 router.use('/reports', reportRoutes);
 router.use('/uploads', uploadRoutes);
 
+import mongoose from 'mongoose';
+
 // Health check endpoint
 router.get('/health', (req, res) => {
+  const dbState = mongoose.connection.readyState;
+  const dbStatusMap: Record<number, string> = {
+    0: 'disconnected',
+    1: 'connected',
+    2: 'connecting',
+    3: 'disconnecting',
+  };
+  const dbStatus = dbStatusMap[dbState] || 'unknown';
+
   res.json({
     status: 'online',
+    database: dbStatus,
     timestamp: new Date().toISOString(),
     service: 'STYLESTORE API',
+    swagger: '/docs',
+    ...(dbStatus !== 'connected' && {
+      databaseNotice: 'To connect a live MongoDB on Render/Cloud, configure MONGODB_URI in Render Dashboard -> Environment Variables.',
+    }),
   });
 });
 

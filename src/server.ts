@@ -5,14 +5,23 @@ import { ensureKidsProducts } from './utils/ensureKidsProducts';
 
 const startServer = async () => {
   try {
-    await connectDB();
-    await ensureKidsProducts().catch((err) => console.error('[Server] Auto-seed kids collection failed:', err));
+    // Attempt database connection without crashing the process on network failure
+    const isConnected = await connectDB();
+    if (isConnected) {
+      await ensureKidsProducts().catch((err) =>
+        console.error('[Server] Auto-seed kids collection failed:', err)
+      );
+    } else {
+      console.warn('[Server] Starting API server in Standby/Documentation mode. Database will connect automatically once MONGODB_URI is provided.');
+    }
 
-    const server = app.listen(ENV.PORT, () => {
+    const host = '0.0.0.0';
+    const server = app.listen(ENV.PORT, host, () => {
       console.log(`===============================================`);
       console.log(`🚀 STYLESTORE API Server running on port ${ENV.PORT}`);
       console.log(`🌐 Environment: ${ENV.NODE_ENV}`);
-      console.log(`📡 URL: http://localhost:${ENV.PORT}`);
+      console.log(`📖 Swagger Documentation: http://localhost:${ENV.PORT}/docs`);
+      console.log(`⚡ Health Check Endpoint: http://localhost:${ENV.PORT}/api/health`);
       console.log(`===============================================`);
     });
 
@@ -27,8 +36,7 @@ const startServer = async () => {
     process.on('SIGTERM', shutdown);
     process.on('SIGINT', shutdown);
   } catch (error) {
-    console.error('Fatal error starting server:', error);
-    process.exit(1);
+    console.error('Fatal unexpected error starting server:', error);
   }
 };
 
